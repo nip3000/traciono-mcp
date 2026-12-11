@@ -1,108 +1,86 @@
-# MCP do Traciono - Fase 1
+# MCP do Traciono — somente leitura
 
-## Visão geral
-Este repositório contém o **MCP (Model Context Protocol) para o Traciono**, desenvolvido por Ana (Governança) e Léo (Desenvolvedor) da Parziasoft.
+Servidor MCP (Model Context Protocol) externo para os agentes OpenBot **lerem**
+o CRM Traciono de forma controlada, sem abrir o app e **sem mudar nada no
+Traciono**. Fase 1: somente leitura, isolamento por RLS + filtro explícito de
+`workspace_id` em toda consulta. Sem envio de WhatsApp, sem escrita, sem
+tabelas de segredo (`evolution_connections`, `audit_log`, tokens etc. nunca
+expostas).
 
-O objetivo é proporcionar ao OpenBot agentes leitura controlada do CRM Traciono sem necessidade de abrir o app manualmente. Fase 1 foca somente em **leitura**, com isolamento de workspace via RLS (Row Level Security).
+Desenho original: Ana (governança) e Leo (dev) — ver `docs/fase-0-auditoria.md`.
+Servidor implementado em 11/12/2026 a partir do plano de continuação.
 
----
+## Estado atual (11/12/2026)
 
-## Estrutura do projeto
+- ✅ Servidor MCP de verdade: `@modelcontextprotocol/sdk`, transporte
+  Streamable HTTP, `POST /mcp`, `GET /health`, Bearer obrigatório, rate limit.
+- ✅ **20 ferramentas de leitura** (não 24): `health`, `whoami`,
+  `list_workspaces`, `search_contacts`, `get_contact`, `list_pipelines`,
+  `list_deals`, `get_deal`, `list_conversations`, `get_conversation`,
+  `search_messages`, `list_tasks`, `list_appointments`, `list_products`,
+  `list_plans`, `get_subscription`, `search_knowledge`, `team_metrics`,
+  `campaign_stats`, `list_agents`.
+- ✅ Schema validado contra os tipos gerados do banco real
+  (`src/database.types.ts`, copiado de `nip3000/traciono`
+  `src/integrations/supabase/types.ts`); `tsc --noEmit` limpo com cliente
+  Supabase tipado. `set_workspace_context` não existe no banco — removido.
+- ✅ RLS conferida com a chave pública: leitura anônima retorna `[]` em todas
+  as tabelas usadas.
+- ⏳ **Falta o convite** da conta de serviço `parzia25+mcp@gmail.com` ao
+  workspace PARZIASOFT (`cd4f7eb4-2b86-4901-92bd-d0af1fb808a6`):
+  Traciono → Configurações → Workspace → Membros/Equipe → Convidar, com o
+  menor papel que permita leitura. Sem isso a RLS bloqueia as leituras.
+- ⏳ **Falta a credencial** da conta de serviço (senha) no env do host —
+  nunca no código, commit ou chat.
+- ⏳ Deploy público + DNS (`mcp-traciono.parziasoft.com.br`, registro na UOL)
+  e registro no OpenBot.
 
-```
-traciono-mcp/
-├─ docs/
-│  └─ fase-0-auditoria.md      # Auditoria completa (54 tabelas, RLS, furos de segurança)
-├─ package.json                 # Dependências: supabase, dotenv, vite
-├─ vite.config.ts               # Config Vite + @tanstack/vite-plugin-react
-├─ src/
-│  ├─ mcp-handler.ts          # 24 ferramentas de leitura (health, whoami, contacts, deals, etc.)
-│  └─ database.types.ts       # Tipos simplificados + enum valores + anotações de RLS
-```
+## Como rodar
 
----
-
-## O que foi entregue (Fase 1)
-
-### Ferramentas de leitura (24 endpoints)
-
-| Categoria | Ferramentas |
-|---|---|
-| **Saúde** | `health()` – verifica conexão com banco |
-| **Identidade** | `whoami(workspaceId)` – usuário + workspace ativo<br>`list_workspaces()` – lista todos os workspaces |
-| **Contatos/leads** | `search_contacts(query, workspaceId)`<br>`get_contact(contactId, workspaceId)` |
-| **Funil/oportunidades** | `list_pipelines(workspaceId)`<br>`list_deals(workspaceId, pipelineId?)`<br>`get_deal(dealId, workspaceId)` |
-| **Conversas** | `list_conversations(workspaceId)`<br>`get_conversation(conversationId, workspaceId)`<br>`search_messages(query, workspaceId)` |
-| **Tarefas** | `list_tasks(workspaceId)`<br>`list_appointments(workspaceId)` |
-| **Produtos/Planos** | `list_products(workspaceId)`<br>`list_plans(workspaceId)`<br>`get_subscription(workspaceId)` |
-| **Conhecimento** | `search_knowledge(query, workspaceId)` |
-| **Métricas** | `team_metrics(workspaceId)`<br>`campaign_stats(workspaceId)` |
-| **Agentes** | `list_agents(workspaceId)` |
-
-### Isolamento (RLS)
-- 49 das 54 tabelas têm política `is_workspace_member(workspace_id)`.
-- Função `set_workspace_context(workspaceId)` define o `search_path=public` e invoca a função definer.
-- 5 tabelas exigem service role (fora do escopo MCP Fase 1): `audit_log`, `internal_job_tokens`, `app_user_connections`, `social_channel_tokens`, `evolution_connections`.
-- **Furo identificado**: `evolution_connections` expõe `api_key` para qualquer membro do workspace → fora do MCP, awaiting PR separado.
-
-### Volume real (auditoria)
-- 771 contatos, 139 negócios, 385 conversas, 6.385 mensagens, 8 workspaces, 66.410 linhas de auditoria.
-
----
-
-## Como usar (setup rápido)
-
-### 1. Conta de serviço no Traciono
-- Conta criada: `parzia25+mcp@gmail.com`
-- E-mail confirmado via link do Gmail.
-- Token JWT com `refresh_token` em mãos.
-
-### 2. Convite de workspace
-**Essencial**: Convidar `parzia25+mcp@gmail.com` para o workspace `cd4f7eb4-2b86-4901-92bd-d0af1fb808a6` (PARZIASOFT) em **Equipe**.
-- Pode ser pelo painel do Traciono: Configurações → Workspace → Membros → Convidar.
-- Sem esse passo, as políticas RLS bloqueiam o acesso.
-
-### 3. Variáveis de ambiente
-```
-VITE_SUPABASE_URL=https://nwwcrxdprxiyyfseodjw.supabase.co
-VITE_SUPABASE_ANON_KEY=sua-chave-anon-publica-aqui
-```
-
-### 4. Executar
 ```bash
-npm install
-npm run dev
-# ou, para testar um endpoint:
-node -e "import './src/mcp-handler.js'; health().then(console.log)"
+cp .env.example .env   # preencher valores reais (cofre), nunca commitar
+npm ci
+npm run build
+npm start              # POST /mcp, GET /health, porta $PORT (8787)
 ```
 
-### 5. Registrar no OpenBot (futuro)
-Depois do convite confirmado, registrar o MCP via `openbot.save_mcp_server` com a URL de deploy e headers de auth.
+Variáveis: `MCP_BEARER_TOKEN` (token próprio de quem chama o MCP),
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` (chave pública/publishable do projeto
+`nwwcrxdprxiyyfseodjw`), `TRACIONO_SERVICE_EMAIL`,
+`TRACIONO_SERVICE_PASSWORD`, `TRACIONO_WORKSPACE_ID` (padrão; tools aceitam
+`workspace_id` explícito).
 
----
+## Deploy (VPS, atrás do Caddy existente)
 
-## Próximos passos (após aprovação)
+```bash
+docker compose up -d --build
+```
 
-### Fase 2 - escritas controladas
-- `create_contact`, `update_contact`, `create_deal`, `move_deal_pipeline`
-- Escrita só com `dry_run` + confirmação do usuário.
-- Log local de cada escrita (o `audit_log` do banco registra sozinho via trigger).
+O compose expõe só `127.0.0.1:8787`; o Caddy faz o HTTPS:
 
-### Fase 3 - métricas agregadas
-- Rota aditiva `/api/mcp/v1/*`, token em env próprio, feature flag, rate limit.
-- PR em branch, sem tocar em rota existente do Traciono.
+```
+mcp-traciono.parziasoft.com.br {
+    reverse_proxy 127.0.0.1:8787
+}
+```
 
-### Segurança
-- Token/chave só em variável de ambiente ou cofre do OpenBot. Nunca em código, commit, log ou chat.
-- Toda consulta com `workspace_id` explícito; zero vazamento entre tenants.
-- Minimizar PII; sem export em massa; log de auditoria de cada escrita; idempotência.
+Depois: registrar no OpenBot (`openbot.save_mcp_server`) com a URL + Bearer.
 
----
+## Segurança
 
-## Referências
+- Segredo só em env/cofre. A chave hardcoded do esqueleto inicial foi removida.
+- Conta de serviço com menor privilégio; revogar = remover do workspace e
+  trocar a senha. Rotacionar o Bearer = trocar `MCP_BEARER_TOKEN` e reiniciar.
+- Logs só com nome da tool, duração e ok/erro — sem PII, sem payload.
+- `get_subscription` não devolve CNPJ/telefone/IDs Stripe; `list_agents` não
+  devolve instruções internas dos agentes.
+- Furo conhecido (fora deste repo): `evolution_connections.api_key` legível
+  por qualquer membro do workspace — tratar em PR separado no Traciono.
 
-- **Fase 0 auditoria**: `docs/fase-0-auditoria.md` (somente leitura, zero alterações)
-- **Repositório Traciono**: `nip3000/traciono` (privado, TypeScript + TanStack Start + Supabase Lovable Cloud)
-- **Agente desenvolvido por**: Leo (agent-ff47d176-6cdc-4f41-830e-0a67148b8859)
-- **Coordenado por**: Ana (agent-671ef2a2-f975-42bc-8318-9afabc89e21d)
-- **Regras da Parziasoft**: Nenhuma alteração em produção, banco, auth ou deploy sem aprovação explícita do Natan.
+## Próximas fases
+
+- Fase 2: escritas controladas (`create_contact`, `update_contact`,
+  `create_deal`, `move_deal_pipeline`) com `dry_run` + confirmação, sem delete.
+- Fase 3: métricas agregadas via rota aditiva `/api/mcp/v1/*` no Traciono.
+- `search_knowledge` hoje é busca textual; busca semântica exige gerar o
+  embedding da query com o mesmo modelo do app (RPC `match_knowledge`).
