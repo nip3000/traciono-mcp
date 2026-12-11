@@ -1,0 +1,11 @@
+services:
+  traciono-mcp:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8787:8787"
+    # Na VPS, o Caddy existente faz o proxy HTTPS:
+    #   mcp-traciono.parziasoft.com.br {
+    #       reverse_proxy 127.0.0.1:8787
+    #   }
