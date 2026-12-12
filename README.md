@@ -26,14 +26,16 @@ Servidor implementado em 11/12/2026 a partir do plano de continuação.
   Supabase tipado. `set_workspace_context` não existe no banco — removido.
 - ✅ RLS conferida com a chave pública: leitura anônima retorna `[]` em todas
   as tabelas usadas.
-- ⏳ **Falta o convite** da conta de serviço `parzia25+mcp@gmail.com` ao
-  workspace PARZIASOFT (`cd4f7eb4-2b86-4901-92bd-d0af1fb808a6`):
-  Traciono → Configurações → Workspace → Membros/Equipe → Convidar, com o
-  menor papel que permita leitura. Sem isso a RLS bloqueia as leituras.
-- ⏳ **Falta a credencial** da conta de serviço (senha) no env do host —
-  nunca no código, commit ou chat.
-- ⏳ Deploy público + DNS (`mcp-traciono.parziasoft.com.br`, registro na UOL)
-  e registro no OpenBot.
+- ✅ Conta de serviço `parzia25+mcp@gmail.com` com senha criada (era só
+  login Google; reset via API do Supabase — ver
+  `docs/status-2026-12-11.md`), login testado, enxerga 1 workspace.
+  Senha e Bearer só em arquivos privados locais (600), nunca no repo.
+- ✅ Teste local com env real: `/health` ok, 401 sem token, `tools/list`
+  com 20 tools, `health` com `database: connected`.
+- ⏳ Deploy na VPS pelo terminal da Hostinger + DNS
+  (`mcp-traciono.parziasoft.com.br`, registro A na UOL) e registro no
+  OpenBot. Passo a passo em `deploy-vps/PASSO-A-PASSO.md`.
+- 📄 Estado completo do dia: `docs/status-2026-12-11.md`.
 
 ## Como rodar
 
