@@ -1,3 +1,5 @@
+> **Produção:** o MCP que os clientes usam fica dentro do app Traciono, em https://traciono.com.br/api/mcp, com chave pessoal gerada no próprio app. A documentação está no repositório principal do Traciono. Este repositório permanece como referência e plano B. O texto abaixo descreve o desenho original de servidor separado.
+
 # MCP do Traciono — somente leitura
 
 Servidor MCP (Model Context Protocol) externo para os agentes **lerem** o CRM
