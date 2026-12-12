@@ -1,0 +1,5 @@
+# Acrescentar ao Caddyfile existente da VPS (NAO substituir o arquivo).
+# Antes: cp Caddyfile Caddyfile.bak-$(date +%F)
+mcp-traciono.parziasoft.com.br {
+	reverse_proxy 127.0.0.1:8787
+}
