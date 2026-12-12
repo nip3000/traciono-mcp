@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts",
     "start": "node dist/server.js",
     "dev": "tsx src/server.ts"
   },
@@ -18,8 +19,8 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
-  "version": "1.0.0",
-  "description": "MCP externo somente leitura do CRM Traciono (RLS, conta de serviço)",
+  "version": "1.1.0",
+  "description": "MCP externo somente leitura do CRM Traciono (OAuth 2.1 + Bearer, RLS)",
   "main": "index.js",
   "directories": {
     "doc": "docs"

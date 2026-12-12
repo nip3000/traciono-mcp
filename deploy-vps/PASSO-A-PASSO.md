@@ -31,3 +31,11 @@ subida é pelo terminal web da Hostinger (hPanel > VPS srv2257629 > Terminal).
 - Testar https://mcp-traciono.parziasoft.com.br/health
 - Registrar no OpenBot: URL https://mcp-traciono.parziasoft.com.br/mcp
   + header Authorization: Bearer <token de traciono-mcp-bearer.txt>
+
+## OAuth (não faz parte desta subida)
+O servidor já publica a descoberta OAuth e aceita JWT de usuário, mas o
+projeto Supabase **não** deve ser alterado neste passo. Checklist (ligar o
+servidor OAuth, tela de consentimento no app, registro dinâmico, Caddy com
+`X-Forwarded-For` sobrescrito, `MCP_PUBLIC_URL`) em
+`docs/status-2026-12-12.md`. Sem isso o Muse não completa o login; o Bearer
+do OpenBot continua válido.
